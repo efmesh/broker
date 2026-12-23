@@ -1,0 +1,4 @@
+test/.*.pw
+certs/server.key
+.run/
+.run-nft.*/

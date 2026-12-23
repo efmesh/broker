@@ -1,0 +1,49 @@
+# Gateways (shared EF login baked into configs, port 8883 only): publish only, 3 public channels, no subscribe, no PKI, no map.
+# Gateways can't be bound to their own topic: phone apps proxy MQTT with client ids like
+# "MeshtasticAppleMqttProxy-!node-<uuid>" (Apple MqttClientProxyManager.swift:114; Android
+# MQTTRepositoryImpl.kt:150), so %c patterns would lock out every phone gateway. Spoofed gateway
+# ids are therefore possible; ingest dedupe + caps limit the damage and the data is advisory.
+user efgw
+topic write msh/EF/2/e/MediumFast/+
+topic write msh/EF/2/e/forest-chat/+
+topic write msh/EF/2/e/Weather/+
+
+# Trusted camp gateways (our own, from day one): one login PER CAMP, never published, writing under
+# their own root msh/EFT, which the public efgw login cannot write. Ingest tags msh/EFT data as trusted,
+# so signal/coverage stats can come from trusted gateways only. Camp logins live in passwd-camp, which
+# only listeners 8884/8885 read: they cannot log in on public 8883, and efgw cannot log in on 8884.
+# Each camp login is BOUND to its own gateway node id(s) (review M3): the last topic level is the id of
+# the gateway that heard the packet, and ingest trusts that id. Camp gateways are known nodes (not phone
+# proxies), so binding works here: a leaked camp login can only post as that camp's own gateway(s), never
+# as a stage gateway of another camp. Three lines (one per channel) per gateway id; a node swap means new
+# lines AND a new password for that camp.
+# Camp blocks are DEPLOYMENT data, not template: none ship in this file, so no server ever carries an example
+# login. Add a camp on the server: one block like this per camp + one line in passwd-camp; revoke by deleting
+# the line from passwd-camp.
+#   user camp-<name>
+#   topic write msh/EFT/2/e/MediumFast/!<gateway id>
+#   topic write msh/EFT/2/e/forest-chat/!<gateway id>
+#   topic write msh/EFT/2/e/Weather/!<gateway id>
+# The test login and its fake gateway ids live in test/testacl.sh (mk_test_acl), never here.
+
+# Ingest (server-side only; not in any public config). Logs in on 8883; topics are shared across listeners.
+user ingest
+topic read msh/EF/2/e/MediumFast/+
+topic read msh/EF/2/e/forest-chat/+
+topic read msh/EF/2/e/Weather/+
+topic read msh/EFT/2/e/MediumFast/+
+topic read msh/EFT/2/e/forest-chat/+
+topic read msh/EFT/2/e/Weather/+
+# Sanitized feed for Sonoran: efmesh-ingest (--sanitize-root EFS) republishes accepted packets on msh/EFS
+# (coarse positions, stripped NodeInfo, daily pseudonyms, decoded, opted-out nodes dropped). ONLY ingest writes
+# msh/EFS: efgw writes msh/EF and camps msh/EFT only (never add msh/# or msh/+/... write patterns).
+topic write msh/EFS/2/e/MediumFast/+
+topic write msh/EFS/2/e/forest-chat/+
+topic write msh/EFS/2/e/Weather/+
+
+# Sonoran (organiser dashboard, server-side only). READ ONLY, and ONLY the sanitized root msh/EFS: no raw msh/EF
+# or msh/EFT, no write, no PKI, no squad, no map/json. Logs in on 8883 (config/passwd, like ingest).
+user sonoran
+topic read msh/EFS/2/e/MediumFast/+
+topic read msh/EFS/2/e/forest-chat/+
+topic read msh/EFS/2/e/Weather/+
