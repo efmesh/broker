@@ -12,7 +12,7 @@ the test certificate's key from the git-ignored `certs/server.key`, so a fresh c
 a random password per file, then fresh hashes with `mosquitto_passwd` in `config/passwd` (efgw, ingest,
 sonoran), `config/passwd-camp` (camp-sherwood) and `test/passwd-observer` (observer), and a self-signed
 certificate `certs/server.crt` + `certs/server.key` for `mqtt.local.test`, `camp-mqtt.local.test`, `localhost`
-and `127.0.0.1`. The committed test certificate expires 2027-03-22.
+and `127.0.0.1`. The committed test certificate expires 2028-03-20; remake it with `sh test/make-cert.sh` (OpenSSL 3, named-curve P-256).
 mosquitto config for EF Mesh: gateways (`efgw`) may only publish to `msh/EF/2/e/{MediumFast,forest-chat,Weather}/+`;
 no subscribe, no PKI, no map/json, no other roots; `ingest` reads those 3 plus the trusted `msh/EFT/...` copies,
 and is the ONLY login that writes the sanitized feed `msh/EFS/2/e/{3 channels}/+`; `sonoran` reads ONLY `msh/EFS`.
